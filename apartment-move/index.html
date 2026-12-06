@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apartment Move To-Dos</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: summary header with overall progress, a jump index of every area,
+   then two groups of same-shaped checklist cards (rooms, then paperwork). */
+:root {
+  --bg: #f2f4f7;
+  --surface: #ffffff;
+  --sunken: #e9edf2;
+  --line: #d5dbe3;
+  --ink: #17202b;
+  --muted: #5b6878;
+  --accent: #2752c9;
+  --accent-ink: #ffffff;
+  --accent-soft: #e3eafb;
+  --done: #1f8a5b;
+  --danger: #b83a3a;
+  --font-display: "Space Grotesk", "Avenir Next", "Segoe UI", sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161d; --surface: #1a212b; --sunken: #232c38; --line: #303b4a;
+    --ink: #e8edf3; --muted: #9aa7b8; --accent: #7fa2ff; --accent-ink: #0d1422;
+    --accent-soft: #223050; --done: #55c794; --danger: #f08585;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161d; --surface: #1a212b; --sunken: #232c38; --line: #303b4a;
+  --ink: #e8edf3; --muted: #9aa7b8; --accent: #7fa2ff; --accent-ink: #0d1422;
+  --accent-soft: #223050; --done: #55c794; --danger: #f08585;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: light; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.45 var(--font-body);
+}
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
+h1 { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.05rem; font-weight: 600; }
+h3 { font-size: 1rem; font-weight: 600; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Header */
+.top { display: flex; flex-direction: column; gap: 14px; }
+.top-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.tally { font-variant-numeric: tabular-nums; color: var(--muted); }
+.tally strong { color: var(--ink); font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; }
+.bar { height: 8px; border-radius: 4px; background: var(--sunken); overflow: hidden; }
+.bar > span { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 4px; transition: width .25s ease; }
+.bar.full > span { background: var(--done); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); cursor: pointer; }
+.toggle input { width: 16px; height: 16px; accent-color: var(--accent); }
+.notice { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--ink); }
+
+/* Jump index */
+.index { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: baseline; gap: 8px;
+  padding: 6px 11px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--line);
+  cursor: pointer; font-size: .87rem;
+}
+.chip:hover { border-color: var(--accent); }
+.chip .n { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .8rem; }
+.chip.complete .n { color: var(--done); font-weight: 600; }
+
+/* Groups and cards */
+.group { display: flex; flex-direction: column; gap: 14px; }
+.group-head { display: flex; align-items: baseline; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.group-head p { margin: 0; color: var(--muted); font-size: .87rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr)); gap: 14px; align-items: start; }
+.card {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 14px 12px;
+  display: flex; flex-direction: column; gap: 10px;
+  scroll-margin-top: 16px;
+}
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.card-head h3 { min-width: 0; overflow-wrap: anywhere; }
+.count { color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.card .bar { height: 4px; }
+
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.item { display: flex; align-items: flex-start; gap: 4px; border-radius: 6px; padding: 2px 0 2px 2px; }
+.item:hover { background: var(--sunken); }
+.item label { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 9px; padding: 5px 4px; cursor: pointer; }
+.item input[type="checkbox"] { flex: none; width: 17px; height: 17px; margin: 2px 0 0; accent-color: var(--done); }
+.item .txt { min-width: 0; overflow-wrap: anywhere; }
+.item.done .txt { color: var(--muted); text-decoration: line-through; }
+.item .edit-input { flex: 1; min-width: 0; margin: 2px 0 2px 4px; }
+.icon-btn {
+  flex: none; width: 30px; height: 30px; display: grid; place-items: center;
+  border: 0; background: transparent; color: var(--muted); border-radius: 6px; cursor: pointer;
+}
+.icon-btn:hover { background: var(--surface); color: var(--ink); }
+.icon-btn.del:hover { color: var(--danger); }
+.icon-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.empty { color: var(--muted); font-size: .9rem; padding: 4px 6px; }
+
+.add { display: flex; gap: 8px; }
+.add input, .edit-input {
+  flex: 1; min-width: 0;
+  padding: 7px 10px; border-radius: 7px;
+  border: 1px solid var(--line); background: var(--bg);
+}
+.add input::placeholder { color: var(--muted); opacity: .85; }
+.add button, .toast button {
+  flex: none; padding: 7px 13px; border-radius: 7px; border: 0;
+  background: var(--accent); color: var(--accent-ink); font-weight: 600; cursor: pointer;
+}
+.add button:disabled, .add input:disabled { opacity: .5; cursor: not-allowed; }
+
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  max-width: calc(100% - 32px);
+  display: flex; align-items: center; gap: 14px;
+  padding: 9px 10px 9px 14px; border-radius: 9px;
+  background: var(--ink); color: var(--bg);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .25);
+}
+.toast button { padding: 5px 11px; }
+@media (prefers-reduced-motion: reduce) { .bar > span { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="top-row">
+      <h1>Apartment Move To-Dos</h1>
+      <div class="tally" id="tally" aria-live="polite">Loading your list…</div>
+    </div>
+    <div class="bar" id="overall-bar"><span></span></div>
+    <p class="notice" id="notice" hidden></p>
+    <div class="tools">
+      <nav class="index" id="index" aria-label="Jump to an area"></nav>
+      <label class="toggle" for="hide-done"><input type="checkbox" id="hide-done"> Hide finished items</label>
+    </div>
+  </header>
+  <main id="groups"></main>
+</div>
+<div class="toast" id="toast" role="status" hidden><span id="toast-msg"></span><button type="button" id="toast-undo">Undo</button></div>
+
+<script>
+(function () {
+  var GROUPS = [
+    { id: "rooms", name: "Rooms", note: "Sort, pack and clean, room by room." },
+    { id: "admin", name: "Accounts and handoffs", note: "Everything that isn't a box." }
+  ];
+  var ROOMS = [
+    { id: "loft", name: "Loft", group: "rooms", hint: "e.g. Box up books" },
+    { id: "office", name: "Office", group: "rooms", hint: "e.g. Label monitor cables" },
+    { id: "living-room", name: "Living Room", group: "rooms", hint: "e.g. Wrap the TV" },
+    { id: "foyer", name: "Foyer", group: "rooms", hint: "e.g. Take down the mirror" },
+    { id: "kitchen", name: "Kitchen", group: "rooms", hint: "e.g. Empty the freezer" },
+    { id: "bathroom", name: "Bathroom", group: "rooms", hint: "e.g. Toss expired medicine" },
+    { id: "entryway-closet", name: "Entryway Closet", group: "rooms", hint: "e.g. Bag winter coats" },
+    { id: "hallway-closet", name: "Hallway Closet", group: "rooms", hint: "e.g. Pack linens" },
+    { id: "bedroom", name: "Bedroom", group: "rooms", hint: "e.g. Take apart bed frame" },
+    { id: "bedroom-closet", name: "Bedroom Closet", group: "rooms", hint: "e.g. Donate old clothes" },
+    { id: "utilities", name: "Utilities to Switch Over", group: "admin", hint: "e.g. Electric: set transfer date" },
+    { id: "leasing-office", name: "Things to Give Back to Leasing Office", group: "admin", hint: "e.g. Mailbox key" },
+    { id: "address-change", name: "Info to Switch to New Address", group: "admin", hint: "e.g. Bank, driver's license" }
+  ];
+  var ICON_EDIT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5l2.5 2.5L6 12.5 3 13l.5-3z"/></svg>';
+  var ICON_DEL = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+
+  var items = [];          // {id, room, text, done, createdAt}
+  var col = null;          // db collection, once available
+  var canWrite = false;
+  var editing = false;     // an inline edit is open
+  var renderQueued = false;
+  var hideDone = false;
+  var lastDeleted = null;
+  var toastTimer = null;
+
+  try { hideDone = localStorage.getItem("hideDone") === "1"; } catch (e) {}
+
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  /* ---------- static structure ---------- */
+  function build() {
+    var groups = $("groups");
+    groups.style.display = "flex";
+    groups.style.flexDirection = "column";
+    groups.style.gap = "32px";
+    GROUPS.forEach(function (g) {
+      var sec = el("section", "group");
+      var head = el("div", "group-head");
+      head.appendChild(el("h2", null, g.name));
+      head.appendChild(el("p", null, g.note));
+      sec.appendChild(head);
+      var grid = el("div", "grid");
+      ROOMS.filter(function (r) { return r.group === g.id; }).forEach(function (r) {
+        var card = el("article", "card");
+        card.id = "room-" + r.id;
+        card.tabIndex = -1;
+        var ch = el("div", "card-head");
+        ch.appendChild(el("h3", null, r.name));
+        var count = el("span", "count"); count.id = "count-" + r.id;
+        ch.appendChild(count);
+        card.appendChild(ch);
+        var bar = el("div", "bar"); bar.id = "bar-" + r.id; bar.appendChild(el("span"));
+        card.appendChild(bar);
+        var ul = el("ul", "list"); ul.id = "list-" + r.id;
+        card.appendChild(ul);
+        var form = el("form", "add"); form.dataset.room = r.id;
+        var input = el("input"); input.type = "text"; input.id = "add-" + r.id;
+        input.placeholder = r.hint; input.maxLength = 300; input.autocomplete = "off";
+        input.setAttribute("aria-label", "New to-do for " + r.name);
+        var btn = el("button", null, "Add"); btn.type = "submit";
+        form.appendChild(input); form.appendChild(btn);
+        card.appendChild(form);
+        grid.appendChild(card);
+
+        var chip = el("button", "chip"); chip.type = "button"; chip.id = "chip-" + r.id; chip.dataset.jump = r.id;
+        chip.appendChild(el("span", null, r.name));
+        chip.appendChild(el("span", "n", "0"));
+        $("index").appendChild(chip);
+      });
+      sec.appendChild(grid);
+      groups.appendChild(sec);
+    });
+    $("hide-done").checked = hideDone;
+    setInputsEnabled(false);
+  }
+
+  function setInputsEnabled(on) {
+    canWrite = on;
+    document.querySelectorAll(".add input, .add button").forEach(function (n) { n.disabled = !on; });
+  }
+
+  /* ---------- rendering ---------- */
+  function render() {
+    if (editing) { renderQueued = true; return; }
+    renderQueued = false;
+    var total = 0, totalDone = 0;
+    ROOMS.forEach(function (r) {
+      var mine = items.filter(function (i) { return i.room === r.id; })
+        .sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0) || (a.id < b.id ? -1 : 1); });
+      var done = mine.filter(function (i) { return i.done; }).length;
+      total += mine.length; totalDone += done;
+
+      $("count-" + r.id).textContent = mine.length ? done + " of " + mine.length + " done" : "No items";
+      var bar = $("bar-" + r.id);
+      bar.firstChild.style.width = mine.length ? (100 * done / mine.length) + "%" : "0";
+      bar.classList.toggle("full", mine.length > 0 && done === mine.length);
+      var chip = $("chip-" + r.id);
+      chip.lastChild.textContent = mine.length ? done + "/" + mine.length : "0";
+      chip.classList.toggle("complete", mine.length > 0 && done === mine.length);
+
+      var ul = $("list-" + r.id);
+      ul.textContent = "";
+      var shown = hideDone ? mine.filter(function (i) { return !i.done; }) : mine;
+      if (!shown.length) {
+        var msg = !mine.length ? "Nothing here yet. Add the first item below."
+          : "All " + mine.length + " finished.";
+        ul.appendChild(el("li", "empty", msg));
+      }
+      shown.forEach(function (i) {
+        var li = el("li", "item" + (i.done ? " done" : ""));
+        li.dataset.id = i.id;
+        var label = el("label");
+        var cb = el("input"); cb.type = "checkbox"; cb.checked = !!i.done; cb.disabled = !canWrite;
+        label.appendChild(cb);
+        label.appendChild(el("span", "txt", i.text));
+        li.appendChild(label);
+        if (canWrite) {
+          var eb = el("button", "icon-btn"); eb.type = "button"; eb.dataset.act = "edit";
+          eb.setAttribute("aria-label", "Edit item"); eb.innerHTML = ICON_EDIT;
+          var db = el("button", "icon-btn del"); db.type = "button"; db.dataset.act = "del";
+          db.setAttribute("aria-label", "Delete item"); db.innerHTML = ICON_DEL;
+          li.appendChild(eb); li.appendChild(db);
+        }
+        ul.appendChild(li);
+      });
+    });
+
+    var tally = $("tally");
+    tally.textContent = "";
+    if (!total) {
+      tally.textContent = "No to-dos yet";
+    } else {
+      tally.appendChild(el("strong", null, totalDone + " of " + total));
+      tally.appendChild(document.createTextNode(" done · " + (total - totalDone) + " left"));
+    }
+    var ob = $("overall-bar");
+    ob.firstChild.style.width = total ? (100 * totalDone / total) + "%" : "0";
+    ob.classList.toggle("full", total > 0 && totalDone === total);
+  }
+
+  function notice(text) {
+    var n = $("notice");
+    n.hidden = !text;
+    n.textContent = text || "";
+  }
+
+  function toast(msg, undo) {
+    $("toast-msg").textContent = msg;
+    $("toast-undo").hidden = !undo;
+    $("toast").hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { $("toast").hidden = true; lastDeleted = null; }, undo ? 6000 : 4000);
+  }
+  function saveFailed() { toast("That change didn't save. Check your connection and try again."); }
+
+  function byId(id) { for (var k = 0; k < items.length; k++) if (items[k].id === id) return items[k]; return null; }
+
+  /* ---------- actions ---------- */
+  document.addEventListener("submit", function (e) {
+    var form = e.target.closest(".add");
+    if (!form) return;
+    e.preventDefault();
+    var input = form.querySelector("input");
+    var text = input.value.trim();
+    if (!text || !col || !canWrite) return;
+    input.value = "";
+    col.add({ room: form.dataset.room, text: text, done: false, createdAt: Date.now() })
+      .catch(function () { if (!input.value) input.value = text; saveFailed(); });
+  });
+
+  document.addEventListener("change", function (e) {
+    if (e.target.id === "hide-done") {
+      hideDone = e.target.checked;
+      try { localStorage.setItem("hideDone", hideDone ? "1" : "0"); } catch (err) {}
+      render();
+      return;
+    }
+    var li = e.target.closest(".item");
+    if (!li || e.target.type !== "checkbox" || !col) return;
+    col.doc(li.dataset.id).update({ done: e.target.checked }).catch(saveFailed);
+  });
+
+  document.addEventListener("click", function (e) {
+    var jump = e.target.closest("[data-jump]");
+    if (jump) {
+      var card = $("room-" + jump.dataset.jump);
+      var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      card.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      $("add-" + jump.dataset.jump).focus({ preventScroll: true });
+      return;
+    }
+    if (e.target.closest("#toast-undo")) {
+      var d = lastDeleted; lastDeleted = null; $("toast").hidden = true;
+      if (d && col) col.doc(d.id).set({ room: d.room, text: d.text, done: d.done, createdAt: d.createdAt }).catch(saveFailed);
+      return;
+    }
+    var btn = e.target.closest("[data-act]");
+    if (!btn || !col) return;
+    var li = btn.closest(".item");
+    var item = byId(li.dataset.id);
+    if (!item) return;
+    if (btn.dataset.act === "del") {
+      lastDeleted = { id: item.id, room: item.room, text: item.text, done: !!item.done, createdAt: item.createdAt || Date.now() };
+      col.doc(item.id).delete().then(function () { toast("Item deleted.", true); }).catch(saveFailed);
+    } else if (btn.dataset.act === "edit") {
+      startEdit(li, item);
+    }
+  });
+
+  function startEdit(li, item) {
+    if (editing) return;
+    editing = true;
+    var input = el("input", "edit-input");
+    input.type = "text"; input.value = item.text; input.maxLength = 300;
+    input.setAttribute("aria-label", "Edit item text");
+    li.textContent = "";
+    li.appendChild(input);
+    input.focus(); input.select();
+    var finished = false;
+    function finish(save) {
+      if (finished) return;
+      finished = true; editing = false;
+      var text = input.value.trim();
+      if (save && text && text !== item.text) col.doc(item.id).update({ text: text }).catch(saveFailed);
+      render();
+    }
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") finish(true);
+      else if (e.key === "Escape") finish(false);
+    });
+    input.addEventListener("blur", function () { finish(true); });
+  }
+
+  /* ---------- data ---------- */
+  build();
+  render();
+  $("tally").textContent = "Loading your list…";
+
+  function localCol() {
+    var KEY = "apartment-move-todos";
+    var data = {};
+    var cb = null;
+    var warned = false;
+    try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { data = {}; }
+    function emit() {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(data));
+        if (!warned) notice("Your list is saved in this browser on this device. It won't appear on other devices.");
+      } catch (e) {
+        warned = true;
+        notice("This browser is blocking saved data, so your list will be lost when you close the page.");
+      }
+      if (cb) cb({
+        docs: Object.keys(data).map(function (id) {
+          return { id: id, data: function () { return data[id]; } };
+        })
+      });
+    }
+    function doc(id) {
+      return {
+        set: function (v) { data[id] = v; emit(); return Promise.resolve(); },
+        update: function (v) {
+          if (!data[id]) return Promise.reject(new Error("missing"));
+          Object.keys(v).forEach(function (k) { data[id][k] = v[k]; });
+          emit(); return Promise.resolve();
+        },
+        delete: function () { delete data[id]; emit(); return Promise.resolve(); }
+      };
+    }
+    return {
+      doc: doc,
+      add: function (v) {
+        return doc("t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)).set(v);
+      },
+      onSnapshot: function (next) { cb = next; emit(); return function () {}; }
+    };
+  }
+
+  function start(db) {
+    if (!db) {
+      /* Outside Claude (e.g. GitHub Pages): keep the list in this browser. */
+      col = localCol();
+      setInputsEnabled(true);
+      col.onSnapshot(function (snap) {
+        items = snap.docs.map(function (d) {
+          var v = d.data() || {};
+          return { id: d.id, room: String(v.room || ""), text: String(v.text || ""), done: !!v.done, createdAt: Number(v.createdAt) || 0 };
+        });
+        render();
+      });
+      return;
+    }
+    col = db.collection("todos");
+    setInputsEnabled(true);
+    var confirmed = false;
+    var slow = setTimeout(function () {
+      if (!confirmed) notice("Still trying to reach your saved list. What you see may be out of date.");
+    }, 10000);
+    col.onSnapshot(function (snap) {
+      items = snap.docs.map(function (d) {
+        var v = d.data() || {};
+        return { id: d.id, room: String(v.room || ""), text: String(v.text || ""), done: !!v.done, createdAt: Number(v.createdAt) || 0 };
+      });
+      if (!snap.metadata.fromCache) { confirmed = true; clearTimeout(slow); notice(""); }
+      render();
+    }, function () {
+      clearTimeout(slow);
+      setInputsEnabled(false);
+      render();
+      notice("The connection to your saved list was lost. Reload the page to pick up where you left off.");
+    });
+  }
+
+  if (window.claude && typeof window.claude.use === "function") {
+    window.claude.use("db").then(start, function () { start(null); });
+  } else {
+    start(null);
+  }
+})();
+</script>
+</body>
+</html>

@@ -25,3 +25,10 @@ Phones pick up the new version the next time the app opens with internet.
 (GitHub Pages on a private repo needs GitHub Pro; otherwise make the repo public under Settings → General → Danger Zone.)
 
 `ios-native/` holds the alternative native-iOS (Capacitor/Xcode) build of the same app; it is not needed for the web version.
+
+## 3. Apartment Move To-Dos
+Room-by-room moving checklist. Lives in **`apartment-move/`** and deploys with the same Pages workflow.
+
+**Live page:** https://mwscoracle.github.io/lola-mark-ollie/move/
+
+The list is saved in the browser on the device you use, so it does not sync between devices.

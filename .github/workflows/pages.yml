@@ -2,7 +2,7 @@ name: Deploy Bedside Español to GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ['bedside-espanol/**', '.github/workflows/pages.yml']
+    paths: ['bedside-espanol/**', 'apartment-move/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,8 +22,14 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
+      # Bedside Español stays at the site root; the move checklist is served at /move/
+      - name: Assemble site
+        run: |
+          mkdir _site
+          cp -R bedside-espanol/. _site/
+          cp -R apartment-move _site/move
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: bedside-espanol
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
