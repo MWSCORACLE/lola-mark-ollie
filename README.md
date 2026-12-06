@@ -7,6 +7,12 @@ Local-first shared calendar and daily-connection app. `npm install && npm start`
 Full rebuild instructions, kiosk setup, and the Claude Desktop MCP server are in **HANDOFF.md**.
 Code: `src/`, `public/`, `mcp/`.
 
+Includes a **Rentals** tab for the apartment hunt: log every place you tour with its full
+monthly and move-in costs, enter your income and expenses (marking which are flexible and
+which disappear when you move), and each place gets a verdict — comfortable / tight / over
+budget — plus exactly which flexible expenses to cut to make a tight place work. The
+affordability engine is `src/rentals.js`, shared by the web API and the MCP server.
+
 ## 2. Bedside Español (Lauren's Spanish practice app)
 Duolingo-style Spanish practice for nurses. Lives in **`bedside-espanol/`** and deploys to GitHub Pages
 automatically on every push to `main` that touches that folder.
