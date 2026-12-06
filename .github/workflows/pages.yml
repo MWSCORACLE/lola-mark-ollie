@@ -24,10 +24,7 @@ jobs:
           enablement: true
       # Bedside Español stays at the site root; the move checklist is served at /move/
       - name: Assemble site
-        run: |
-          mkdir _site
-          cp -R bedside-espanol/. _site/
-          cp -R apartment-move _site/move
+        run: cp -R apartment-move bedside-espanol/move
       - uses: actions/upload-pages-artifact@v5
         with:
           path: bedside-espanol
