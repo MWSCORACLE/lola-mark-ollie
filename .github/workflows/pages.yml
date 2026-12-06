@@ -30,6 +30,6 @@ jobs:
           cp -R apartment-move _site/move
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: _site
+          path: bedside-espanol
       - id: deployment
         uses: actions/deploy-pages@v5
